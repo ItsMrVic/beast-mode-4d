@@ -91,3 +91,27 @@
  .fest-v433-actions button{font-size:11px;padding:9px 6px}
 }
 @media(prefers-reduced-motion:reduce){.fest-v433-preview-visual,.fest-v433-preview-star{animation:none!important}}
+
+/* Keep the Christmas artwork visible even when motion is reduced. */
+#b4d-festival-scene[data-fest-visual="christmas"]{
+ background:radial-gradient(ellipse at 82% 60%,#277058 0%,transparent 47%),linear-gradient(130deg,#071e26,#103c32 62%,#124738);
+}
+#b4d-festival-scene .fest-light{filter:drop-shadow(0 0 3px currentColor)}
+#b4d-festival-scene .fest-snow{display:none}
+@media(prefers-reduced-motion:no-preference){
+ #b4d-festival-scene[data-motion="on"] .fest-light{animation:fest-tree-light 1.6s ease-in-out infinite alternate}
+ #b4d-festival-scene[data-motion="on"] .fest-snow{
+  display:block;position:absolute;top:-8px;aspect-ratio:1;border-radius:50%;background:white;
+  box-shadow:0 0 4px #fff8;animation:fest-snowfall 6s linear infinite;pointer-events:none
+ }
+}
+@keyframes fest-tree-light{from{opacity:.22}to{opacity:1}}
+@keyframes fest-snowfall{0%{transform:translate(0,0);opacity:0}15%{opacity:.9}50%{transform:translate(-7px,78px)}90%{opacity:.6}100%{transform:translate(3px,160px);opacity:0}}
+#b4d-festival-scene.b4d-fest-collapsed[data-fest-visual="christmas"] .fest-v432-emblem{height:56px;top:10px}
+@media(max-width:420px){
+ #b4d-festival-scene .b4d-fest-ctrl{left:9px;right:7px;gap:4px;max-width:none}
+ #b4d-festival-scene .b4d-fest-button{font-size:clamp(8px,2.3vw,10px);padding:6px 5px}
+ #b4d-festival-scene[data-fest-visual="christmas"]:not(.b4d-fest-collapsed) .fest-v432-art{width:35%;right:0;height:112px}
+ #b4d-festival-scene[data-fest-visual="christmas"]:not(.b4d-fest-collapsed) .fest-v432-emblem{height:112px;right:1px}
+ #b4d-festival-scene[data-fest-visual="christmas"] .b4d-fest-text{width:60%}
+}

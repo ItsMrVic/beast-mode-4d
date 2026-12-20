@@ -1,4 +1,4 @@
-/* BEAST MODE 4D v4.36 — verified live result feed.
+/* BEAST MODE 4D — verified live result feed.
    Data: https://4dlivetoday.com/api/v1/latest (CC BY 4.0).
    Only complete, checked draw boards can be saved. */
 (function () {
@@ -66,10 +66,51 @@
     }
     return {result,storageError};
   }
+  // The original Live screen assumes every checked result came from the
+  // primary provider. Match archived rows before crediting a backup source.
+  const baseRenderLive=window.renderLive;
+  function backupLabels() {
+    const pg=document.getElementById('pgLive');
+    if(!pg)return;
+    const info=pg.querySelector('a[href="https://4dlivetoday.com/en"]');
+    if(info)info.parentElement.append(' Missing draws are checked against Check4D and Lotto4Ds.');
+    let archive=[];
+    try {archive=JSON.parse(localStorage.getItem(VERIFIED_CACHE_KEY)||'{}').draws||[];}
+    catch(e){ /* The saved database can still be available without a cache. */ }
+    for(const label of pg.querySelectorAll('div')) {
+      if(label.childElementCount||!label.textContent.startsWith('✅ Checked · '))continue;
+      const header=label.previousElementSibling;
+      const op=header?.querySelector('span')?.textContent;
+      if(!['MAGNUM','TOTO','DAMACAI'].includes(op))continue;
+      const date=header.lastElementChild.textContent;
+      const remote=liveProviderResults[op];
+      const row=liveAutoLatest?(remote?.date===date?remote:newestStoredResult(op)):liveResults?.[op];
+      if(!row||row.source==='4dlivetoday.com')continue;
+      const backed=Array.isArray(archive)&&archive.some(a=>a?.operator===op&&a.date===date&&
+        a.source==='check4d.co + lotto4ds.com'&&
+        ['top3','special','consolation'].every(k=>JSON.stringify(a[k])===JSON.stringify(row[k])));
+      label.textContent='✅ Checked · '+(backed?'Check4D + Lotto4Ds':'Saved verified feed')+' · Confirm with official operator';
+    }
+  }
+  window.renderLive=function renderVerifiedLive() {
+    baseRenderLive();
+    backupLabels();
+  };
+
   async function refreshLiveFeed(force=false) {
     if(document.hidden&&!force)return null;
     if(inFlight)return inFlight;
     if(!force && Date.now()-lastAttempt<60000)return null;
+    // The shell already loads the verified archive once on startup.
+    // Refresh it alongside the primary API on subsequent polls and retries.
+    if(force||lastAttempt) {
+      autoFetchResults(true).then(result=>{
+        if(result&&(result.added||result.repaired)){
+          if(!liveAutoLatest&&activeNav==='Live')fetchLiveResults();
+          if(typeof b4dTicketNotice==='function')b4dTicketNotice();
+        }
+      }).catch(err=>console.warn('Archive refresh skipped',err));
+    }
     lastAttempt=Date.now();
     setLiveStatus('Checking latest verified results…',liveAutoOnline);
     inFlight=(async()=>{
@@ -84,13 +125,13 @@
         liveLastSynced=new Date().toISOString();
         const conflictNote=result?.conflicts?' · '+result.conflicts+' conflicting saved boards left unchanged':'';
         const saveNote=storageError?' · phone storage full: automatic save failed':'';
-        setLiveStatus('Updated '+new Date().toLocaleTimeString('en-MY',{timeZone:'Asia/Kuala_Lumpur',hour:'2-digit',minute:'2-digit'})+
+        setLiveStatus('Last check '+new Date().toLocaleTimeString('en-MY',{timeZone:'Asia/Kuala_Lumpur',hour:'2-digit',minute:'2-digit'})+
           ' MYT · '+rows.length+' verified operators'+conflictNote+saveNote,true);
         return rows;
       } catch (err) {
         console.warn('Live result API unavailable',err);
         // Saved local draws and bundled archive are displayed, never guessed.
-        setLiveStatus('Live connection unavailable. Showing last saved results; tap Refresh to retry.',false);
+        setLiveStatus('4D Live unavailable. Showing verified archive and saved draws.',false);
         return null;
       } finally {inFlight=null;}
     })();

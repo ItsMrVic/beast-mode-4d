@@ -195,6 +195,7 @@ var mode=safeGet(KEY_MODE,'auto');
 if(['auto','manual','chinese'].indexOf(mode)<0)mode='auto';
 var manualTheme=safeGet('b4d_festival_manual_theme_v433','deepavali');
 if(!C[manualTheme]&&manualTheme!=='chinese')manualTheme='deepavali';
+var reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
 var motion=safeGet(KEY_MOTION,'on')!=='off';
 var preview=null,dialog=null;
 function resolve(date,selectedRegion){
@@ -227,9 +228,10 @@ function apply(){
  setText('b4d-fest-title',t.emoji+' '+t.title);
  setText('b4d-fest-desc',t.desc);
  setText('b4d-fest-kicker',(t.id==='chinese'?'🐉 中華福運 • FORTUNE EDITION':'MALAYSIA • CULTURAL CELEBRATIONS'));
- setText('b4d-fest-mode',mode==='manual'?'🎨 Manual theme':('🎊 Auto festivals: '+(mode==='auto'?'On':'Off')));
- setText('b4d-fest-motion','✨ Motion: '+(motion?'On':'Off'));
- scene.dataset.motion=motion?'on':'off';
+ setText('b4d-fest-mode',mode==='auto'?'🎊 Auto festivals: On':'📅 Resume auto');
+ setText('b4d-fest-motion','✨ Motion: '+(!motion?'Off':reduced.matches?'Reduced':'On'));
+ scene.dataset.motion=motion&&!reduced.matches?'on':'off';
+ layout();
  var art=scene.querySelector('#fest-v432-art');
  if(!art){art=document.createElement('div');art.id='fest-v432-art';art.className='fest-v432-art';art.setAttribute('aria-hidden','true');scene.appendChild(art);}
  if(art.dataset.rendered!==visual){
@@ -237,8 +239,23 @@ function apply(){
  if(visual==='chinese'||visual==='cny'){art.textContent='';}
  else {
  var deco=ICONS[visual]||ICONS.celebration;
+ if(visual==='christmas'){
+   var bulbs=[[87,43],[99,55],[75,64],[90,72],[111,77],[68,96],[84,99],[104,101],[122,110]];
+   var lights=bulbs.map(function(p,i){
+     return '<circle class="fest-light" cx="'+p[0]+'" cy="'+p[1]+'" r="3.4" fill="'+['#fff9b0','#ff6868','#9deeff'][i%3]+'" style="animation-delay:-'+(i*0.29)+'s"/>';
+   }).join('');
+   deco=deco.replace('</svg>',lights+'</svg>');
+ }
  var spark=visual==='deepavali'?['🪔','✨','🌼']:visual==='raya'?['🌙','✨','🌟']:visual==='lotus'?['🪷','✨','🌸']:visual==='harvest'?['🌾','🌻','✨']:visual==='gawai'?['🪶','🌾','✨']:visual==='patriotic'?['🇲🇾','⭐','✨']:visual==='christmas'?['⭐','🔔','✨']:['✦','✨','⭐'];
  art.innerHTML='<div class="fest-v432-emblem">'+deco+'</div>'+spark.map(function(g,i){return '<span class="fest-v432-spark fest-v432-spark-'+i+'">'+g+'</span>';}).join('');
+ if(visual==='christmas'){
+   for(var i=0;i<20;i++){
+     var flake=document.createElement('i');
+     flake.className='fest-snow';
+     flake.style.cssText='left:'+(4+(i*37)%92)+'%;width:'+(2+i%3)+'px;animation-duration:'+(4+i%5)+'s;animation-delay:-'+((i*1.73)%7)+'s';
+     art.appendChild(flake);
+   }
+ }
  }
  }
 }
@@ -250,7 +267,7 @@ function burst(){
  for(var i=0;i<12;i++){var el=document.createElement('span');el.className='b4d-fest-float';el.setAttribute('aria-hidden','true');el.textContent=chars[i%chars.length];el.style.left=(35+i*19%Math.max(100,scene.clientWidth-35))+'px';el.style.top=(70+i%4*15)+'px';el.style.setProperty('--dx',((i%2?1:-1)*(25+i*13%65))+'px');el.style.setProperty('--dy',(-50-i*13%90)+'px');el.style.animationDelay=(i%4*70)+'ms';scene.appendChild(el);el.addEventListener('animationend',function(){this.remove();},{once:true});}
  if(scene.querySelectorAll('.b4d-fest-float').length>40)scene.querySelectorAll('.b4d-fest-float').forEach(function(el){el.remove();});
 }
-function layout(){var pg=document.querySelector('.page.active'),open=pg&&(pg.id==='pgPredict'||pg.id==='pgWeekly');scene.classList.toggle('b4d-fest-collapsed',!open);}
+function layout(){var pg=document.querySelector('.page.active'),open=pg&&(pg.id==='pgPredict'||pg.id==='pgWeekly'||(pg.id==='pgLive'&&scene.dataset.festVisual!=='chinese'));scene.classList.toggle('b4d-fest-collapsed',!open);}
 function makeGalleryArt(visual){
  if(visual==='chinese'||visual==='cny'){
  return '<svg viewBox="0 0 200 146" aria-hidden="true"><g fill="none" stroke="#f5d48e" stroke-width="3"><path d="M0 118q30-17 57 0 24 14 48-3m26-14q35-22 69 0" opacity=".7"/><path d="M52 0v22m88-22v22"/></g><g fill="#bd283d" stroke="#f3c568" stroke-width="3"><ellipse cx="52" cy="62" rx="27" ry="38"/><ellipse cx="140" cy="62" rx="27" ry="38"/></g><g stroke="#ffd884" stroke-width="3" fill="none"><path d="M52 24v74m-16-67v65m32-65v65M140 24v74m-16-67v65m32-65v65M52 100v31m88-31v31"/></g><g fill="#ffebbd"><path d="M87 79q15-22 29-1l-15 23z"/></g><text x="101" y="139" fill="#ffe6ae" font-size="20" font-weight="bold" text-anchor="middle">福</text></svg>';
@@ -319,8 +336,19 @@ function init(){
  if(controls&&!document.getElementById('fest-v432-open')){var b=document.createElement('button');b.type='button';b.id='fest-v432-open';b.className='b4d-fest-button';b.textContent='📅 Calendar';b.setAttribute('aria-label','Open Malaysian celebrations calendar and preview');b.addEventListener('click',openCalendar);controls.appendChild(b);}
  document.querySelectorAll('.page').forEach(function(pg){new MutationObserver(layout).observe(pg,{attributes:true,attributeFilter:['class']});});
  document.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var parent=b.closest('#pgPredict,#pgOracle,#pgWeekly');if(parent&&/(generate|predict now|run oracle|analy[sz]e week|run prediction)/i.test(b.innerText||b.textContent||''))burst();},false);
- document.addEventListener('visibilitychange',function(){if(!document.hidden)apply();});
- window.setInterval(function(){if(getMode()==='auto'&&preview===null)apply();},30*60*1000);
+ function resume(){if(!document.hidden&&preview===null)apply();}
+ document.addEventListener('visibilitychange',resume);
+ window.addEventListener('pageshow',resume);
+ if(reduced.addEventListener)reduced.addEventListener('change',apply);
+ window.addEventListener('storage',function(e){
+   if([KEY_STATE,KEY_MODE,KEY_MOTION,'b4d_festival_manual_theme_v433'].indexOf(e.key)<0)return;
+   mode=safeGet(KEY_MODE,'auto');
+   motion=safeGet(KEY_MOTION,'on')!=='off';
+   region=safeGet(KEY_STATE,'MY');
+   manualTheme=safeGet('b4d_festival_manual_theme_v433','deepavali');
+   resume();
+ });
+ window.setInterval(function(){if(getMode()==='auto'&&preview===null)apply();},60*1000);
  apply();layout();
 }
 window.B4DFestiveV432=Object.freeze({resolve:resolve,eventsForYear:eventsForYear,refresh:apply,mode:getMode,theme:chosenId});

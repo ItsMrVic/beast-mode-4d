@@ -1,7 +1,7 @@
 // BEAST MODE 4D v4.42 AI prediction review offline shell. Keep local data and prediction code untouched.
-const CACHE='beast-4d-v442-ai-review';
+const CACHE='beast-4d-v442-fest-backup-1';
 const SHELL=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png',
- './festive-engine-v432.css?v=436','./festive-engine-v432.js?v=436','./live-api-v436.js?v=436','./cultural-theme.js','./coverage-mode.html','./ibox-715.html','./ai-brain.html','./ai-prediction-review-v442.js?v=442','./ibox-hot-archive-v440.js?v=440','./data/verified-results.json'];
+ './festive-engine-v432.css?v=435','./festive-engine-v432.js?v=435','./live-api-v436.js?v=436','./cultural-theme.js','./coverage-mode.html','./ibox-715.html','./ai-brain.html','./ai-prediction-review-v442.js?v=442','./ibox-hot-archive-v440.js?v=440','./data/verified-results.json'];
 self.addEventListener('install',event=>{
  event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL)).then(()=>self.skipWaiting()));
 });
